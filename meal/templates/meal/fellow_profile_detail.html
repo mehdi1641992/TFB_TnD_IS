@@ -1,0 +1,125 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="bg-gray-50 min-h-screen p-6 font-sans">
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <a href="javascript:history.back()" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-2">
+                ← Back to List
+            </a>
+            <h1 class="text-3xl font-bold text-gray-900 mt-2">{{ fellow.name }}</h1>
+            <p class="text-gray-500">ID: {{ fellow.fellow_id }} | Cohort: {{ fellow.cohort.name }}</p>
+        </div>
+        <div class="bg-white px-6 py-4 rounded-xl shadow-sm border border-gray-100 text-center">
+            <span class="block text-2xl font-bold text-indigo-600">{{ total_students }}</span>
+            <span class="text-xs uppercase tracking-wider text-gray-400 font-bold">Total Students</span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <h3 class="text-gray-400 uppercase text-xs font-bold mb-4 tracking-widest">Placement Details</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs text-gray-400">School</label>
+                        <p class="font-semibold text-gray-800">{{ fellow.school.name|default:"Not Assigned" }}</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs text-gray-400">Region</label>
+                            <p class="font-medium text-gray-700">{{ fellow.school.thana.region.name }}</p>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400">Thana</label>
+                            <p class="font-medium text-gray-700">{{ fellow.school.thana.name }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 space-y-8">
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-50 bg-gray-50/50">
+                    <h2 class="font-bold text-gray-800">Training History & Exit Tickets</h2>
+                </div>
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-xs text-gray-400 uppercase tracking-wider">
+                            <th class="px-6 py-3">Training Space</th>
+                            <th class="px-6 py-3 text-center">Attendance</th>
+                            <th class="px-6 py-3 text-center">Exit Ticket Score</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50">
+                        {% for item in training_data %}
+                        <tr>
+                            <td class="px-6 py-4">
+                                <span class="font-medium text-gray-800">{{ item.space.title }}</span>
+                                <span class="block text-xs text-gray-400">{{ item.space.date }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                {% if item.present %}
+                                <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold italic">PRESENT</span>
+                                {% else %}
+                                <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-bold italic">ABSENT</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 text-center font-mono font-bold text-gray-600">
+                                {{ item.score }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div>
+                <h2 class="font-bold text-gray-800 mb-4 px-2">Behavioral Tracking</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {% for item in behavioral_records %}
+                    <a href="{% url 'track_behavior' fellow.id item.behavior.id %}"
+                       class="group block p-5 rounded-2xl transition-all border-2
+                       {% if item.record %}
+                            bg-white border-transparent shadow-sm hover:border-indigo-200
+                       {% else %}
+                            bg-gray-50 border-dashed border-gray-200 hover:bg-white hover:border-indigo-300
+                       {% endif %}">
+
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-indigo-400">
+                                {{ item.space.title|truncatechars:20 }}
+                            </span>
+                            {% if item.record %}
+                                {% if item.record.achieved %}
+                                    <span class="text-green-500 bg-green-50 px-2 py-1 rounded text-[10px] font-black italic">✓ ACHIEVED</span>
+                                {% else %}
+                                    <span class="text-red-400 bg-red-50 px-2 py-1 rounded text-[10px] font-black italic">✗ NOT ACHIEVED</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-gray-300 bg-white border border-gray-100 px-2 py-1 rounded text-[10px] font-black italic">PENDING</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="text-sm font-semibold {% if item.record %}text-gray-800{% else %}text-gray-400{% endif %}">
+                            {{ item.behavior.behavior_text }}
+                        </p>
+
+                        {% if item.record %}
+                        <div class="mt-4 pt-4 border-t border-gray-50 flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center text-[10px] font-bold text-indigo-600 uppercase">
+                                {{ item.record.evaluator.username|slice:":1" }}
+                            </div>
+                            <span class="text-[10px] text-gray-400 font-medium">Evaluated by {{ item.record.evaluator.username }}</span>
+                        </div>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

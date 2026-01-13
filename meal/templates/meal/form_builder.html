@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Form Builder - {{ form.title }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        [x-cloak] { display: none !important; }
+        .editable:empty:before { content: attr(placeholder); color: #9CA3AF; display: block; }
+        .editable { outline: none; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen pb-20"
+      x-data="formBuilder('{{ form.title|escapejs }}', '{{ form.description|escapejs }}', '{{ form.uuid }}', '{{ form.theme_color }}', '{{ form.banner_image.url|default:'' }}')">
+
+    <div x-show="bannerUrl" class="h-32 w-full bg-cover bg-center relative group" :style="`background-image: url('${bannerUrl}')`">
+        <button @click="bannerUrl = ''" class="absolute top-2 right-2 bg-white p-2 rounded-full shadow opacity-0 group-hover:opacity-100 transition"><i class="fas fa-trash text-red-500"></i></button>
+    </div>
+
+    <nav class="bg-white border-b border-gray-200 px-4 py-3 sticky top-0 z-50 shadow-sm flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <a href="/admin/meal/form/" class="text-gray-500 hover:text-gray-700"><i class="fas fa-arrow-left"></i></a>
+            <input type="text" x-model="formTitle" class="text-lg font-medium border-none focus:ring-0 text-gray-800 placeholder-gray-400 bg-transparent" placeholder="Untitled Form">
+        </div>
+        <div class="flex items-center gap-3">
+             <button @click="toggleTheme()" class="text-gray-600 hover:bg-gray-100 p-2 rounded-full" title="Customize Theme">
+                <i class="fas fa-palette"></i>
+             </button>
+             <a href="/feedback/{{ form.uuid }}/" target="_blank" class="text-gray-600 hover:bg-gray-100 p-2 rounded-full" title="Preview">
+                <i class="fas fa-eye"></i>
+             </a>
+             <button @click="saveForm()" class="px-5 py-2 rounded text-white shadow font-medium transition"
+                     :class="saveStatus === 'Saved' ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90'"
+                     :style="`background-color: ${themeColor}`"
+                     x-text="saveStatus === 'Saving...' ? 'Saving...' : 'Save'">
+             </button>
+        </div>
+    </nav>
+
+    <div x-show="showTheme" @click.outside="showTheme = false" x-transition class="fixed right-0 top-16 bottom-0 w-64 bg-white shadow-xl z-40 border-l p-4 overflow-y-auto" x-cloak>
+        <h3 class="font-bold text-gray-700 mb-4">Theme Options</h3>
+
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-600 mb-2">Header Image</label>
+            <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:bg-gray-50 cursor-pointer relative">
+                <input type="file" @change="uploadImage($event, 'banner')" class="absolute inset-0 opacity-0 cursor-pointer">
+                <i class="fas fa-image text-gray-400 text-2xl mb-2"></i>
+                <p class="text-xs text-gray-500">Click to upload</p>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-600 mb-2">Theme Color</label>
+            <div class="grid grid-cols-4 gap-2">
+                <template x-for="color in colors" :key="color">
+                    <button @click="themeColor = color" class="w-8 h-8 rounded-full border-2" :class="themeColor === color ? 'border-gray-600' : 'border-transparent'" :style="`background-color: ${color}`"></button>
+                </template>
+                <input type="color" x-model="themeColor" class="w-8 h-8 p-0 border-0 rounded-full overflow-hidden cursor-pointer">
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-3xl mx-auto mt-6 px-4">
+
+        <div class="bg-white rounded-lg shadow-sm border-t-8 mb-6 relative" :style="`border-top-color: ${themeColor}`">
+            <div class="p-6">
+                <input x-model="formTitle" class="text-3xl font-medium w-full border-b border-gray-100 focus:border-b-2 outline-none pb-2 mb-2 transition" :style="`border-bottom-color: ${themeColor}`" placeholder="Form Title">
+
+                <div class="editable text-gray-600 w-full outline-none focus:border-b transition py-2"
+                     contenteditable="true"
+                     @input="formDescription = $event.target.innerHTML"
+                     placeholder="Form Description (Bold, Italic supported)">
+                </div>
+            </div>
+        </div>
+
+        <template x-for="(q, index) in questions" :key="index">
+            <div class="bg-white rounded-lg shadow-sm mb-4 border-l-4 relative group transition-all"
+                 :class="activeQ === index ? 'shadow-md' : 'border-transparent'"
+                 :style="activeQ === index ? `border-left-color: ${themeColor}` : ''"
+                 @click="activeQ = index">
+
+                <div class="p-6">
+                    <div class="flex gap-4 mb-4 items-start">
+                        <div class="flex-1 bg-gray-50 p-4 rounded border border-gray-200 focus-within:bg-white focus-within:ring-2 ring-opacity-50 transition" :style="`--tw-ring-color: ${themeColor}`">
+                            <input x-model="q.text" class="w-full bg-transparent outline-none font-medium text-gray-700" placeholder="Question">
+                        </div>
+
+                        <div class="relative">
+                            <input type="file" @change="uploadImage($event, 'question', index)" class="absolute inset-0 opacity-0 cursor-pointer w-10 h-10" title="Add Image">
+                            <button class="p-3 text-gray-500 hover:bg-gray-100 rounded"><i class="far fa-image"></i></button>
+                        </div>
+
+                        <select x-model="q.type" class="bg-white border border-gray-200 p-3 rounded w-52 outline-none focus:border-blue-500 cursor-pointer">
+                            <option value="SHORT"><i class="fas fa-align-left"></i> Short Answer</option>
+                            <option value="PARAGRAPH">Paragraph</option>
+                            <option value="MULTIPLE_CHOICE">Multiple Choice</option>
+                            <option value="CHECKBOX">Checkboxes</option>
+                            <option value="DROPDOWN">Dropdown</option>
+                            <option value="LINEAR_SCALE">Linear Scale</option>
+                            <option value="MULTIPLE_CHOICE_GRID">Multiple Choice Grid</option>
+                        </select>
+                    </div>
+
+                    <template x-if="q.image">
+                        <div class="mb-4 relative inline-block group">
+                            <img :src="q.image" class="max-h-64 rounded border border-gray-200 shadow-sm">
+                            <button @click="q.image = ''" class="absolute top-2 right-2 bg-white p-1 rounded shadow opacity-0 group-hover:opacity-100 transition"><i class="fas fa-times text-red-500"></i></button>
+                        </div>
+                    </template>
+
+                    <template x-if="q.type === 'MULTIPLE_CHOICE_GRID'">
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                <p class="text-xs font-bold text-gray-400 uppercase">Rows</p>
+                                <template x-for="(row, rIndex) in q.rows" :key="rIndex">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-gray-400" x-text="rIndex + 1"></span>
+                                        <input x-model="q.rows[rIndex]" class="flex-1 border-b outline-none text-sm py-1" placeholder="Row label">
+                                    </div>
+                                </template>
+                                <button @click="addRow(index)" class="text-[#005B3F] text-xs font-bold mt-1">+ Add Row</button>
+                                </div>
+                                <div class="space-y-2">
+                                    <p class="text-xs font-bold text-gray-400 uppercase">Columns</p>
+                                    <template x-for="(choice, cIndex) in q.choices" :key="cIndex">
+                                        <div class="flex items-center gap-2">
+                                            <i class="far fa-circle text-gray-300"></i>
+                                            <input x-model="q.choices[cIndex]" class="flex-1 border-b outline-none text-sm py-1" placeholder="Column label">
+                                        </div>
+                                    </template>
+                                    <button @click="addChoice(index)" class="text-[#005B3F] text-xs font-bold mt-1">+ Add Column</button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="q.type === 'LINEAR_SCALE'">
+                        <div class="flex items-center gap-4 bg-gray-50 p-4 rounded">
+                            <select x-model="q.scale_min" class="p-1 border rounded"><option value="0">0</option><option value="1">1</option></select>
+                            <span class="text-gray-400">to</span>
+                            <select x-model="q.scale_max" class="p-1 border rounded"><option value="5">5</option><option value="10">10</option></select>
+                        </div>
+                    </template>
+
+                    <div class="pl-1">
+                        <template x-if="['SHORT', 'PARAGRAPH'].includes(q.type)">
+                            <div class="text-gray-400 text-sm border-b border-dotted pb-2 w-2/3">Text answer...</div>
+                        </template>
+
+                        <template x-if="['MULTIPLE_CHOICE', 'CHECKBOX', 'DROPDOWN'].includes(q.type)">
+                            <div class="space-y-2">
+                                <template x-for="(choice, cIndex) in q.choices" :key="cIndex">
+                                    <div class="flex items-center gap-3 group">
+                                        <i x-show="q.type === 'MULTIPLE_CHOICE'" class="far fa-circle text-gray-300"></i>
+                                        <i x-show="q.type === 'CHECKBOX'" class="far fa-square text-gray-300"></i>
+                                        <span x-show="q.type === 'DROPDOWN'" class="text-gray-400 text-xs">▼</span>
+
+                                        <input x-model="q.choices[cIndex]" class="flex-1 border-b border-transparent hover:border-gray-200 focus:border-gray-400 outline-none py-1" placeholder="Option">
+
+                                        <button @click="removeChoice(index, cIndex)" class="text-gray-300 hover:text-gray-500 opacity-0 group-hover:opacity-100 transition">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </template>
+                                <button @click="addChoice(index)" class="text-gray-500 text-sm hover:text-gray-800 mt-2 flex items-center gap-2">
+                                    <i class="far fa-circle"></i> <span>Add option</span>
+                                </button>
+                            </div>
+                        </template>
+
+                        </div>
+
+                    <div class="border-t border-gray-100 mt-6 pt-4 flex justify-end items-center gap-2">
+                        <button @click="duplicateQuestion(index)" class="p-2 text-gray-500 hover:bg-gray-100 rounded-full" title="Duplicate"><i class="far fa-copy"></i></button>
+                        <button @click="deleteQuestion(index)" class="p-2 text-gray-500 hover:bg-gray-100 rounded-full" title="Delete"><i class="far fa-trash-alt"></i></button>
+                        <div class="h-6 w-px bg-gray-300 mx-2"></div>
+                        <label class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none">
+                            <span>Required</span>
+                            <input type="checkbox" x-model="q.required" class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <div class="fixed right-4 md:right-1/4 top-1/2 transform -translate-y-1/2 bg-white shadow-md rounded-lg p-1 flex flex-col gap-2 border border-gray-100" style="margin-right: -4rem;">
+        <button @click="addQuestion()" class="p-2 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800" title="Add Question">
+            <i class="fas fa-plus-circle text-2xl"></i>
+        </button>
+        <button class="p-2 rounded-full hover:bg-gray-100 text-gray-500" title="Add Title (Coming Soon)">
+            <i class="fas fa-heading"></i>
+        </button>
+        <button class="p-2 rounded-full hover:bg-gray-100 text-gray-500" title="Add Image (Coming Soon)">
+            <i class="far fa-image"></i>
+        </button>
+    </div>
+
+    <script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('formBuilder', (initialTitle, initialDesc, uuid, initialColor, initialBanner) => ({
+            formTitle: initialTitle,
+            formDescription: initialDesc,
+            uuid: uuid,
+            themeColor: initialColor || '#005B3F',
+            bannerUrl: initialBanner,
+            showTheme: false,
+            activeQ: 0,
+            saveStatus: 'Synced',
+            questions: {{ questions_json|safe|default:'[]' }}, // Pass existing questions from view
+            colors: ['#005B3F', '#D65641', '#252625', '#1e3a8a', '#673AB7', '#db2777'],
+
+            addQuestion() {
+                this.questions.push({
+                    text: '',
+                    type: 'MULTIPLE_CHOICE',
+                    required: false,
+                    image: '',
+                    choices: ['Option 1'],
+                    rows: [], // Needed for Grids
+                    scale_min: 1, // Needed for Linear Scale
+                    scale_max: 5
+                });
+                this.activeQ = this.questions.length - 1;
+            },
+
+            addChoice(qIndex) {
+                this.questions[qIndex].choices.push(`Option ${this.questions[qIndex].choices.length + 1}`);
+            },
+
+            addRow(qIndex) { // New function for Multiple Choice Grid
+                if (!this.questions[qIndex].rows) this.questions[qIndex].rows = [];
+                this.questions[qIndex].rows.push(`Row ${this.questions[qIndex].rows.length + 1}`);
+            },
+
+            async saveForm() {
+                this.saveStatus = 'Saving...';
+
+                // Prepare payload to match your api_save_form view
+                const payload = {
+                    title: this.formTitle,
+                    description: this.formDescription,
+                    theme_color: this.themeColor,
+                    questions: this.questions.map(q => ({
+                        text: q.text,
+                        type: q.type,
+                        required: q.required,
+                        choices: q.choices,
+                        rows: q.rows || [] // Send rows for Grid types
+                    }))
+                };
+
+                try {
+                    const response = await fetch(`/api/save-form/${this.uuid}/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}' // CRITICAL: Add CSRF token
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        this.saveStatus = 'Saved';
+                        setTimeout(() => this.saveStatus = 'Synced', 2000);
+                    } else {
+                        this.saveStatus = 'Error';
+                    }
+                } catch (e) {
+                    this.saveStatus = 'Error';
+                }
+            },
+
+            async uploadImage(event, type, qIndex = null) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('type', type);
+
+                try {
+                    const response = await fetch('/api/upload-image/', {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                        body: formData
+                    });
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        if (type === 'banner') this.bannerUrl = data.url;
+                        else this.questions[qIndex].image = data.url;
+                    }
+                } catch (e) { console.error("Upload failed", e); }
+            }
+        }));
+    });
+</script>
+</body>
+</html>

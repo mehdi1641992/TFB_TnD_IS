@@ -1,0 +1,75 @@
+{% extends 'admin/base_site.html' %}
+
+{% block content %}
+<script src="https://cdn.tailwindcss.com"></script>
+
+<div class="p-8 max-w-5xl mx-auto bg-gray-50 min-h-screen">
+    <div class="mb-6 flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Attendance: {{ space.title }}</h1>
+            <p class="text-gray-500 text-sm">{{ space.date|date:"M d, Y" }} • {{ space.assigned_year }} Cohort</p>
+        </div>
+        <a href="{% url 'dashboard' %}" class="text-indigo-600 hover:text-indigo-800 font-semibold text-sm">← Back to Dashboard</a>
+    </div>
+
+    <form method="POST" class="bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100">
+        {% csrf_token %}
+
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Fellow Name</th>
+                    <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Form Status</th>
+                    <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Present?</th>
+                    <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Score (0-10)</th>
+                    <th class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Notes</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+                {% for item in attendance_list %}
+                <tr class="hover:bg-gray-50 transition-colors {% if item.is_override %}bg-amber-50/50{% endif %}">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        {{ item.name }}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        {% if item.has_submitted %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">✓ Submitted</span>
+                        {% else %}
+                            <span class="text-gray-400 text-xs italic">No Submission</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <input type="checkbox" name="present_{{ item.id }}" 
+                               class="w-5 h-5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500"
+                               {% if item.is_present %}checked{% endif %}>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <input type="number" name="score_{{ item.id }}" value="{{ item.score }}" 
+                               min="0" max="10" step="0.5"
+                               class="w-20 border-gray-300 rounded-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 text-center text-sm font-bold">
+                    </td>
+                    <td class="px-6 py-4 text-center text-xs">
+                        {% if item.is_override %}
+                            <span class="text-amber-600 font-bold uppercase tracking-tighter">Manual Override</span>
+                        {% else %}
+                            <span class="text-gray-300">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="px-6 py-10 text-center text-gray-500 italic">No fellows found for this cohort year.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="px-8 py-5 bg-gray-50 border-t border-gray-100 flex justify-end items-center gap-4">
+            <span class="text-xs text-gray-400 italic">Changes will overwrite existing session data.</span>
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-indigo-100 transition-all transform active:scale-95">
+                Save Attendance Logs
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

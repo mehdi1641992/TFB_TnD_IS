@@ -1,0 +1,202 @@
+{% extends 'meal/landing.html' %}
+{% load meal_extras %} {# You might need a custom filter for JSON, usually standard tags work #}
+<style>
+    body { background-color: #f0ebf8; } /* Google Form Background */
+
+    .google-card {
+        @apply bg-white rounded-lg border border-gray-300 mb-3 overflow-hidden;
+    }
+
+    .google-header-accent {
+        height: 10px;
+        background-color: #673ab7; /* Primary Purple */
+        border-radius: 8px 8px 0 0;
+    }
+
+    .question-title {
+        @apply text-base font-normal text-gray-900 mb-4;
+    }
+
+    /* Radio button styling to match Google */
+    input[type="radio"] {
+        @apply w-5 h-5 border-gray-300 text-[#673ab7] focus:ring-[#673ab7];
+    }
+</style>
+{% block content %}
+<div class="min-h-screen bg-slate-50 pb-20 select-none">
+
+    <div class="sticky top-0 z-40 bg-[#252625] text-white shadow-md">
+        <div class="container mx-auto px-4 h-16 flex justify-between items-center">
+            <div>
+                <h1 class="font-bold text-lg leading-tight">{{ assessment.title }}</h1>
+                <p class="text-xs text-slate-400">{{ assessment.training_space }}</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="hidden md:block text-right">
+                    <p class="text-[10px] uppercase tracking-widest opacity-60">Fellow</p>
+                    <p class="font-bold text-sm">{{ fellow.name }}</p>
+                </div>
+                <div class="h-8 w-8 rounded-full bg-[#005B3F] flex items-center justify-center font-bold text-xs">
+                    {{ fellow.name|slice:":1" }}
+                </div>
+            </div>
+        </div>
+        <div class="h-1 bg-white/10 w-full">
+            <div class="h-full bg-[#005B3F] w-0 transition-all duration-500" id="progressBar"></div>
+        </div>
+    </div>
+
+    <div class="max-w-3xl mx-auto mt-8 px-4">
+
+        <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-8 flex gap-3 text-sm text-blue-800">
+            <i class="ph-fill ph-shield-warning text-xl shrink-0"></i>
+            <p><strong>Proctored Session:</strong> Your device fingerprint <code>{{ fellow.id|stringformat:"04d" }}...</code> is logged. Tab switching or minimizing the browser is monitored.</p>
+        </div>
+
+        <form method="POST" id="assessmentForm" class="space-y-8">
+            {% csrf_token %}
+
+            {% for q in questions %}
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden transition hover:shadow-md">
+
+                <div class="p-6 border-b border-slate-50">
+                    <div class="flex gap-4">
+                        <span class="text-xs font-bold text-slate-400 mt-1">Q{{ forloop.counter }}</span>
+                        <div class="space-y-1 w-full">
+                            <h3 class="font-semibold text-slate-900 text-lg">{{ q.text }}</h3>
+                            <p class="text-xs text-slate-400 uppercase tracking-wide font-bold">{{ q.get_question_type_display }} • {{ q.total_marks }} Pts</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 bg-slate-50/50">
+
+                    {# --- CASE 1: MULTIPLE CHOICE --- #}
+{% if q.question_type == 'MULTIPLE_CHOICE' or q.question_type == 'MCQ' %}
+    <div class="space-y-3">
+        {% for opt in q.structure.options %}
+        <label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 bg-white cursor-pointer hover:border-[#005B3F] transition group">
+            <input type="radio" name="q_{{ q.id }}" value="{{ opt }}" required class="peer h-5 w-5 text-[#005B3F] border-gray-300 focus:ring-[#005B3F]">
+            <span class="text-slate-700 font-medium group-hover:text-slate-900">{{ opt }}</span>
+        </label>
+        {% endfor %}
+    </div>
+
+{# --- CASE 2: CHECKBOXES --- #}
+{% elif q.question_type == 'CHECKBOX' %}
+    <div class="space-y-3">
+        {% for opt in q.structure.options %}
+        <label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 bg-white cursor-pointer hover:border-[#005B3F] transition group">
+            <input type="checkbox" name="q_{{ q.id }}" value="{{ opt }}" class="peer h-5 w-5 rounded text-[#005B3F] border-gray-300 focus:ring-[#005B3F]">
+            <span class="text-slate-700 font-medium group-hover:text-slate-900">{{ opt }}</span>
+        </label>
+        {% endfor %}
+    </div>
+
+{# --- CASE 3: GRID --- #}
+{% elif 'GRID' in q.question_type %}
+    <div class="overflow-x-auto rounded-lg border border-slate-200">
+        <table class="w-full text-sm text-left">
+            <thead>
+                <tr class="bg-slate-100 border-b">
+                    <th class="p-3 font-semibold text-slate-600">Items</th>
+                    {% for col in q.structure.cols %}
+                    <th class="p-3 font-semibold text-slate-600 text-center">{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody class="divide-y bg-white">
+                {% for row in q.structure.rows %}
+                <tr>
+                    <td class="p-3 font-medium text-slate-800">{{ row }}</td>
+                    {% for col in q.structure.cols %}
+                    <td class="p-3 text-center">
+                        <input type="{% if q.question_type == 'GRID_RADIO' %}radio{% else %}checkbox{% endif %}"
+                               name="q_{{ q.id }}_row_{{ forloop.parentloop.counter0 }}"
+                               value="{{ forloop.counter0 }}"
+                               required
+                               class="h-4 w-4 text-[#005B3F] focus:ring-[#005B3F]">
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+{# --- CASE 4: TEXT --- #}
+{% elif q.question_type == 'SHORT' or q.question_type == 'SHORT_TEXT' %}
+    <input type="text" name="q_{{ q.id }}" required class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#005B3F] outline-none">
+{% elif q.question_type == 'PARAGRAPH' or q.question_type == 'LONG_TEXT' %}
+    <textarea name="q_{{ q.id }}" rows="4" required class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#005B3F] outline-none"></textarea>
+{% endif %}
+
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="pt-6 pb-20">
+                <button type="submit" onclick="return confirm('Are you sure you want to submit? You cannot change answers later.')" class="w-full py-4 bg-[#005B3F] text-white rounded-xl font-bold text-lg shadow-xl hover:bg-[#004832] transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-paper-plane-right"></i> Submit Assessment
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+    // 1. Improved Progress Bar
+    const form = document.getElementById('assessmentForm');
+    form.addEventListener('change', function() {
+        const total = {{ questions.count }};
+        const formData = new FormData(form);
+        const answeredIds = new Set();
+
+        for (let key of formData.keys()) {
+            if (key.startsWith('q_')) {
+                // Extracts the base ID (handles q_5 and q_5_row_1)
+                const id = key.split('_')[1];
+                answeredIds.add(id);
+            }
+        }
+
+        const pct = Math.min((answeredIds.size / total) * 100, 100);
+        document.getElementById('progressBar').style.width = pct + "%";
+    });
+
+    // 2. Anti-Cheat: Dedicated Violation Logging
+    function logViolation(type) {
+        // Send to a dedicated endpoint, NOT the form submit URL
+        fetch('/log-violation/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                'type': type,
+                'fellow_id': '{{ fellow.id }}',
+                'assessment_id': '{{ assessment.id }}'
+            })
+        });
+    }
+
+    document.addEventListener("visibilitychange", function() {
+        if (document.hidden) {
+            logViolation('Tab Switch');
+            alert("SECURITY ALERT: You have switched tabs. This has been logged and sent to your coach.");
+        }
+    });
+
+    // Prevent Right Click
+    document.addEventListener('contextmenu', event => event.preventDefault());
+
+    // Prevent Copy/Paste keys
+    document.addEventListener('keydown', e => {
+        if (e.ctrlKey && (e.key === 'c' || e.key === 'v' || e.key === 'u')) {
+            e.preventDefault();
+        }
+    });
+</script>
+{% endblock %}

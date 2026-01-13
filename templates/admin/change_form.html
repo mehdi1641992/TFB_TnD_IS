@@ -1,0 +1,105 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_modify %}
+
+{% block extrahead %}{{ block.super }}{{ media }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto pb-20"> <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-4">
+            <a href="{% url opts|admin_urlname:'changelist' %}" class="group flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-500 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-200 transition-all shadow-sm">
+                <i class="ph-bold ph-arrow-left group-hover:-translate-x-1 transition-transform"></i>
+                Back to {{ opts.verbose_name_plural|capfirst }}
+            </a>
+            
+            <h1 class="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                {% if original %}
+                    <span class="text-slate-400 font-medium">Editing:</span> {{ original|truncatechars:30 }}
+                {% else %}
+                    Add New {{ opts.verbose_name }}
+                {% endif %}
+            </h1>
+        </div>
+        
+        {% if not is_popup and change and has_view_permission %}
+        <a href="history/" class="text-xs font-medium text-indigo-600 hover:underline">
+            View History
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden relative">
+        <form {% if has_file_field %}enctype="multipart/form-data" {% endif %}action="{{ form_url }}" method="post" id="{{ opts.model_name }}_form" novalidate>
+            {% csrf_token %}
+            
+            {% block form_top %}{% endblock %}
+            
+            <div class="p-0">
+                {% if errors %}
+                <div class="m-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800 rounded-lg flex items-start gap-3">
+                    <i class="ph-fill ph-warning-circle text-red-600 text-xl mt-0.5"></i>
+                    <div>
+                        <p class="font-bold text-red-700 dark:text-red-400 text-sm">Please correct the errors below:</p>
+                        <p class="text-xs text-red-600 dark:text-red-300 mt-1">{{ errors|striptags }}</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% block field_sets %}
+                {% for fieldset in adminform %}
+                    <div class="module aligned {{ fieldset.classes }}">
+                        {% if fieldset.name %}<h2 class="px-6 py-3 bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ fieldset.name }}</h2>{% endif %}
+                        {% if fieldset.description %}
+                            <div class="description px-6 py-2 text-sm text-slate-500 bg-blue-50/50">{{ fieldset.description|safe }}</div>
+                        {% endif %}
+                        
+                        <div class="p-2 md:p-6 space-y-1">
+                            {% for line in fieldset %}
+                                <div class="form-row {% if line.fields|length == 1 and line.errors %} errors{% endif %}{% if not line.has_visible_field %} hidden{% endif %}{% for field in line %}{% if field.field.name %} field-{{ field.field.name }}{% endif %}{% endfor %}">
+                                    {% if line.fields|length == 1 %}{{ line.errors }}{% endif %}
+                                    {% for field in line %}
+                                        <div class="w-full">
+                                            {% if not line.fields|length == 1 and not field.is_readonly %}{{ field.errors }}{% endif %}
+                                            
+                                            <div class="flex flex-col md:flex-row md:items-start gap-2">
+                                                {% if field.is_checkbox %}
+                                                    <div class="flex items-center gap-3 pt-2">
+                                                        {{ field.field }}
+                                                        {{ field.label_tag }}
+                                                    </div>
+                                                {% else %}
+                                                    <div class="md:w-48 flex-shrink-0">
+                                                        {{ field.label_tag }}
+                                                        {% if field.field.field.required %}<span class="text-red-500">*</span>{% endif %}
+                                                    </div>
+                                                    <div class="flex-1 w-full min-w-0">
+                                                        {{ field.field }}
+                                                        {% if field.field.help_text %}
+                                                            <p class="help text-xs text-slate-400 mt-1">{{ field.field.help_text|safe }}</p>
+                                                        {% endif %}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+                {% endblock %}
+
+                {% block inline_field_sets %}
+                {% for inline_admin_formset in inline_admin_formsets %}
+                    <div class="border-t border-slate-200 dark:border-slate-800 mt-8">
+                        {% include inline_admin_formset.opts.template %}
+                    </div>
+                {% endfor %}
+                {% endblock %}
+
+            </div>
+
+            {% block submit_buttons_bottom %}{% submit_row %}{% endblock %}
+        </form>
+    </div>
+</div>
+{% endblock %}

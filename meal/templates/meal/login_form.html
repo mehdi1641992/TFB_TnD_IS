@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Identity | {{ COCKPIT_TITLE }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #FDFDFD; }
+        .tfb-gradient { background: linear-gradient(135deg, #005B3F 0%, #003223 100%); }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-6">
+
+    <div class="max-w-md w-full">
+        <div class="text-center mb-10">
+            {% if COCKPIT_LOGO %}
+                <img src="{{ COCKPIT_LOGO }}" alt="Logo" class="h-16 mx-auto mb-6">
+            {% endif %}
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Fellow Verification</h1>
+            <p class="text-slate-500 text-sm mt-2">Accessing: <span class="font-semibold text-slate-700">{{ space.title }}</span></p>
+        </div>
+
+        <div class="bg-white rounded-[2rem] shadow-2xl shadow-slate-200/60 border border-slate-100 overflow-hidden">
+            <div class="tfb-gradient p-1 text-white"></div>
+            
+            <form method="POST" class="p-10 space-y-6">
+                {% csrf_token %}
+
+                {% if error %}
+                <div class="bg-red-50 border border-red-100 text-red-600 text-xs p-4 rounded-xl flex items-center gap-3 animate-bounce">
+                    <i class="ph-fill ph-warning-circle text-lg"></i>
+                    {{ error }}
+                </div>
+                {% endif %}
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2 ml-1">TFB Email Address</label>
+                        <div class="relative">
+                            <i class="ph ph-envelope-simple absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="email" name="email" required 
+                                   class="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm focus:ring-2 focus:ring-[#005B3F] focus:bg-white transition-all outline-none" 
+                                   placeholder="name@teachforbangladesh.org">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2 ml-1">Phone Number</label>
+                        <div class="relative">
+                            <i class="ph ph-phone absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" name="phone" required 
+                                   class="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm focus:ring-2 focus:ring-[#005B3F] focus:bg-white transition-all outline-none" 
+                                   placeholder="017XXXXXXXX">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-2xl">
+                    <div class="flex gap-3">
+                        <i class="ph ph-shield-check text-[#005B3F] text-xl"></i>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">
+                            By continuing, you agree that this session is proctored. Your browser activity and tab status will be monitored for assessment integrity.
+                        </p>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-4 bg-[#252625] text-white rounded-2xl font-bold hover:bg-black transform transition-all active:scale-[0.98] shadow-lg shadow-slate-200">
+                    Verify & Start Assessment
+                </button>
+            </form>
+        </div>
+
+        <p class="text-center mt-8 text-xs text-slate-400">
+            &copy; {% now "Y" %} Training & Design Cockpit • Technical Support: Admin
+        </p>
+    </div>
+
+</body>
+</html>

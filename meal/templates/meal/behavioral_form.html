@@ -1,0 +1,66 @@
+{% extends 'meal/base.html' %}
+{% load meal_extras %} 
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-10 px-4">
+    <div class="flex justify-between items-center mb-8 sticky top-0 bg-white z-10 p-4 shadow-sm">
+        <div>
+            <h1 class="text-2xl font-bold">Behavioral Evaluation</h1>
+            <p class="text-slate-500">Fellow: <span class="font-bold text-black">{{ fellow.name }}</span></p>
+        </div>
+        <button form="behaviorForm" class="bg-[#005B3F] text-white px-6 py-2 rounded-lg font-bold hover:bg-green-800 transition">
+            Save Changes
+        </button>
+    </div>
+
+    <form method="POST" id="behaviorForm" class="space-y-8 pb-20">
+        {% csrf_token %}
+        
+        {# Group by Training Space so context is clear #}
+        {% regroup behaviors by training_space as session_list %}
+
+        {% for session in session_list %}
+        <div class="bg-white rounded-xl shadow border border-slate-200 overflow-hidden">
+            
+            <div class="bg-slate-50 p-4 border-b flex justify-between items-center">
+                <div>
+                    <h3 class="font-bold text-slate-800">{{ session.grouper.title }}</h3>
+                    <span class="text-xs font-bold text-[#005B3F] bg-green-100 px-2 py-1 rounded">
+                        {{ session.grouper.outcome.code }}
+                    </span>
+                </div>
+                <div class="text-xs text-slate-400">
+                    {{ session.grouper.date }}
+                </div>
+            </div>
+            
+            <div class="p-4 space-y-4">
+                {% for item in session.list %}
+                <div class="flex items-center justify-between p-3 hover:bg-slate-50 rounded-lg transition border border-transparent hover:border-slate-100">
+                    <div class="pr-4 w-2/3">
+                        <p class="text-sm font-medium text-slate-800">{{ item.description }}</p>
+                    </div>
+                    
+                    <div class="flex items-center gap-4 shrink-0">
+                        <label class="flex items-center gap-2 cursor-pointer p-2 rounded hover:bg-green-50">
+                            <input type="radio" name="behavior_{{ item.id }}" value="yes" 
+                                   class="text-green-600 focus:ring-green-600"
+                                   {% if existing|get_item:item.id == True %}checked{% endif %}>
+                            <span class="text-sm font-bold text-green-700">Yes</span>
+                        </label>
+                        
+                        <label class="flex items-center gap-2 cursor-pointer p-2 rounded hover:bg-red-50">
+                            <input type="radio" name="behavior_{{ item.id }}" value="no" 
+                                   class="text-red-500 focus:ring-red-500"
+                                   {% if existing|get_item:item.id == False %}checked{% endif %}>
+                            <span class="text-sm font-bold text-slate-500">No</span>
+                        </label>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </form>
+</div>
+{% endblock %}

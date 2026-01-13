@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ COCKPIT_TITLE }} | Dashboard</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+{% if COCKPIT_LOGO %}
+<link rel="icon" type="image/png" href="{{ COCKPIT_LOGO }}">
+{% endif %}
+
+<style>
+body { font-family: 'Inter', sans-serif; background-color: {{ COLOR_BG }}; }
+.text-reputation { color: #252625; }
+.bg-reputation { background-color: #252625; }
+.bg-primary { background-color: {{ COLOR_PRIMARY }}; }
+.text-primary { color: {{ COLOR_PRIMARY }}; }
+.border-primary { border-color: {{ COLOR_PRIMARY }}; }
+canvas { max-height: 300px; }
+.kpi-value-green { color: #16a34a; }  /* Tailwind green-600 */
+.kpi-value-yellow { color: #ca8a04; } /* Tailwind yellow-600 */
+.kpi-value-red { color: #dc2626; }    /* Tailwind red-600 */
+.kpi-card:hover { transform: translateY(-2px); transition: all 0.2s ease-in-out; }
+</style>
+</head>
+
+<body class="text-slate-900 selection:bg-slate-200">
+
+<!-- NAVBAR -->
+<nav class="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur">
+  <div class="container mx-auto flex h-16 items-center justify-between px-6">
+    <div class="flex items-center gap-3">
+      {% if COCKPIT_LOGO %}
+      <img src="{{ COCKPIT_LOGO }}" class="h-8" alt="Logo">
+      {% endif %}
+      <span class="font-bold tracking-tight text-reputation">{{ COCKPIT_TITLE }}</span>
+    </div>
+    <div class="flex items-center gap-6">
+      <span class="text-sm font-medium text-slate-500">
+        <i class="ph ph-user-circle"></i> {{ user_name }}
+      </span>
+      <a href="/admin" class="text-sm font-semibold text-primary hover:opacity-80 transition-opacity">
+        Cockpit Controls <i class="ph ph-arrow-square-out"></i>
+      </a>
+    </div>
+  </div>
+  <nav class="bg-[#252625] text-white p-4 shadow-lg">
+  <div class="flex items-center gap-6 text-sm font-medium text-slate-600">
+
+        <a href="{% url 'dashboard' %}" class="hover:text-primary transition">Dashboard</a>
+
+        <a href="{% url 'scheduled_sessions' %}" class="hover:text-primary transition flex items-center gap-1">
+            <i class="ph ph-calendar-check"></i> Scheduled Sessions
+        </a>
+
+        <div class="relative group cursor-pointer h-16 flex items-center">
+            <span class="hover:text-primary flex items-center gap-1">
+                <i class="ph ph-eye"></i> Vision Progress
+            </span>
+            <div class="absolute top-full left-1/2 -translate-x-1/2 bg-white border border-slate-100 shadow-xl rounded-lg p-2 w-48 hidden group-hover:block">
+                <a href="{% url 'vision_progress' %}" class="block px-4 py-2 hover:bg-slate-50 rounded">View Progress Matrix</a>
+                {% if is_coach or is_admin %}
+                <a href="/admin/meal/fellow/">View Fellows & Track Behavior</a>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</nav>
+    <div class="flex items-center gap-4 border-l pl-6 border-slate-200">
+      <div class="text-right hidden sm:block">
+          <p class="text-xs font-bold text-slate-800">{{ user_name }}</p>
+          <p class="text-[10px] text-slate-500 uppercase tracking-wider">
+              {% if is_admin %}Admin{% elif is_coach %}Coach{% elif is_facilitator %}Facilitator{% else %}Staff{% endif %}
+          </p>
+      </div>
+      {% if is_admin %}
+      <a href="/admin" class="p-2 bg-slate-100 rounded-full hover:bg-primary hover:text-white transition">
+        <i class="ph ph-gear"></i>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+</nav>
+
+<main class="container mx-auto p-6 space-y-10">
+
+  <!-- KPIs -->
+  <section>
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-2xl font-bold tracking-tight text-reputation">My Performance</h2>
+      <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Personal Metrics</span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+      <!-- Attendance KPI -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm kpi-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-slate-500 text-sm font-medium">Group Attendance</h3>
+          <i class="ph ph-calendar-check text-primary text-xl"></i>
+        </div>
+        <div class="text-3xl font-bold text-reputation
+            {% if my_stats.attendance_pct >= 90 %}kpi-value-green
+            {% elif my_stats.attendance_pct >= 75 %}kpi-value-yellow
+            {% else %}kpi-value-red{% endif %}">
+          {{ my_stats.attendance_pct|floatformat:1 }}%
+        </div>
+        <p class="text-xs text-slate-500 mt-2">Target: 90%+</p>
+      </div>
+
+      <!-- Avg Score KPI -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm kpi-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-slate-500 text-sm font-medium">Group Avg Score</h3>
+          <i class="ph ph-chart-line-up text-primary text-xl"></i>
+        </div>
+        <div class="text-3xl font-bold text-reputation">{{ my_stats.avg_exit_score|floatformat:2 }}</div>
+        <p class="text-xs text-slate-500 mt-2">Avg among your fellows</p>
+      </div>
+
+      <!-- Facilitated KPI -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm kpi-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-slate-500 text-sm font-medium">Spaces Facilitated</h3>
+          <i class="ph ph-presentation-chart text-primary text-xl"></i>
+        </div>
+        <div class="text-3xl font-bold text-reputation">{{ facilitated.total_spaces }}</div>
+        <p class="text-xs text-slate-500 mt-2">Session / Learning Circle / Clinic</p>
+      </div>
+
+      <!-- Facilitation Avg KPI -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm kpi-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-slate-500 text-sm font-medium">Facilitation Avg</h3>
+          <i class="ph ph-star text-primary text-xl"></i>
+        </div>
+        <div class="text-3xl font-bold text-reputation">{{ facilitated.avg_session_score|floatformat:2 }}</div>
+        <p class="text-xs text-slate-500 mt-2">Feedback from your sessions</p>
+      </div>
+
+    </div>
+  </section>
+
+  <hr class="border-slate-200">
+
+  <!-- CHARTS -->
+  <section>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- Completed Assessments Chart -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h3 class="text-lg font-bold text-reputation mb-4">Completed Assessments per Training Space</h3>
+        <canvas id="completedChart"></canvas>
+      </div>
+
+      <!-- Avg Scores by Fellow Chart -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h3 class="text-lg font-bold text-reputation mb-4">Average Scores by Fellow</h3>
+        <canvas id="avgScoreChart"></canvas>
+      </div>
+
+      <!-- Attendance Trends Chart -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h3 class="text-lg font-bold text-reputation mb-4">Attendance Trends Over Time</h3>
+        <canvas id="attendanceChart"></canvas>
+      </div>
+
+      <!-- Facilitated Session Distribution Chart -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h3 class="text-lg font-bold text-reputation mb-4">Facilitated Session Distribution</h3>
+        <canvas id="sessionDistChart"></canvas>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="container mx-auto px-6 mb-8 mt-8">
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Cohort Year</label>
+                <select name="year" class="w-full p-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:ring-2 focus:ring-[#005B3F] outline-none">
+                    <option value="">All Time</option>
+                    {% for y in available_years %}
+                        <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>
+                            {{ y }} (Cohort)
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex gap-2">
+                <button type="submit" class="flex-1 bg-[#252625] text-white py-2 px-4 rounded-lg text-sm font-semibold hover:bg-black transition shadow">
+                    Apply Filters
+                </button>
+                <a href="{% url 'dashboard' %}" class="p-2 border border-slate-200 rounded-lg text-slate-400 hover:text-black hover:border-black transition" title="Reset">
+                    <i class="ph ph-arrow-counter-clockwise text-lg"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+
+{% if is_admin %}
+<section class="container mx-auto px-6 mb-12">
+    <div class="flex items-center gap-2 mb-4">
+        <i class="ph-fill ph-globe-hemisphere-east text-[#005B3F] text-xl"></i>
+        <h2 class="text-xl font-bold text-slate-800">Global Facilitation Impact</h2>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-500 font-medium border-b border-slate-200">
+                    <tr>
+                        <th class="p-4">Title</th>
+                        <th class="p-4">Training Space</th>
+                        <th class="p-4">Cohort</th>
+                        <th class="p-4 text-center">Outcome Acknowledgement %</th>
+                        <th class="p-4 text-center">Training Effectiveness %</th>
+                        <th class="p-4 text-center">Exit Ticket Avg</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for row in global_data %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-4 font-semibold text-slate-800">{{ row.title }}</td>
+                        <td class="p-4 font-semibold text-slate-800">{{ row.session_name }}</td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-bold">{{ row.cohort }}</span>
+                        </td>
+                        <td class="p-4 text-center">
+                            <div class="inline-flex items-center px-2 py-1 rounded-md text-xs font-bold
+                                {% if row.outcome_pct >= 90 %}bg-green-100 text-green-800{% elif row.outcome_pct >= 75 %}bg-yellow-100 text-yellow-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                {{ row.outcome_pct }}%
+                            </div>
+                        </td>
+                        <td class="p-4 text-center font-mono">{{ row.effectivity_pct }}%</td>
+                        <td class="p-4 text-center font-bold text-slate-700">{{ row.exit_ticket_avg }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="p-8 text-center text-slate-400">No facilitation data found for this selection.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<div class="mt-6 border-t border-slate-50 pt-4">
+    <div class="flex justify-between items-end mb-2">
+        <div>
+            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Form Completion</span>
+            <p class="text-xs font-bold text-slate-700">{{ item.submission_count }} / {{ item.present_count }} Submitted</p>
+        </div>
+        <span class="text-xs font-black text-indigo-600">{{ item.completion_rate }}%</span>
+    </div>
+
+    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+        <div class="bg-indigo-500 h-full rounded-full transition-all duration-1000"
+             style="width: {{ item.completion_rate }}%"></div>
+    </div>
+</div>
+
+<section class="container mx-auto px-6 mb-12">
+    <h2 class="text-xl font-bold text-slate-800 mb-4">Impact Breakdown</h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <h3 class="font-bold text-slate-600 mb-4 uppercase text-xs tracking-widest">By Region</h3>
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-slate-400 border-b">
+                        <th class="text-left pb-2">Region</th>
+                        <th class="text-right pb-2">Exit Ticket Avg</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% for item in breakdowns.region %}
+                    <tr class="group">
+                        <td class="py-3 font-medium">{{ item.label }}</td>
+                        <td class="py-3 text-right group-hover:text-[#005B3F] transition">{{ item.et_avg }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <h3 class="font-bold text-slate-600 mb-4 uppercase text-xs tracking-widest">By Coach</h3>
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-slate-400 border-b">
+                        <th class="text-left pb-2">Coach Call Sign</th>
+                        <th class="text-right pb-2">Exit Ticket Avg</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% for item in breakdowns.coach %}
+                    <tr class="group">
+                        <td class="py-3 font-medium">{{ item.label }}</td>
+                        <td class="py-3 text-right group-hover:text-[#005B3F] transition">{{ item.et_avg }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <h3 class="font-bold text-slate-600 mb-4 uppercase text-xs tracking-widest">By Cohort</h3>
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-slate-400 border-b">
+                        <th class="text-left pb-2">Cohort</th>
+                        <th class="text-right pb-2">Exit Ticket Avg</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {% for item in breakdowns.cohort %}
+                    <tr>
+                        <td class="py-3 font-medium">{{ item.label }}</td>
+                        <td class="py-3 text-right">{{ item.et_avg }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+</main>
+<Script>
+<!-- CHARTS SCRIPT -->
+    function createGradient(ctx, colorStart, colorEnd) {
+        const gradient = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height);
+        gradient.addColorStop(0, colorStart);
+        gradient.addColorStop(1, colorEnd);
+        return gradient;
+    }
+
+    // 1️⃣ Completed Assessments per Training Space
+    const completedCtx = document.getElementById('completedChart').getContext('2d');
+    const completedChart = new Chart(completedCtx, {
+        type: 'bar',
+        data: {{ completed_chart_data|safe }},
+        options: {
+            responsive: true,
+            animation: { duration: 1000, easing: 'easeOutQuart' },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                    label: function(ctx) { return ctx.dataset.label + ": " + ctx.formattedValue; }
+                }
+            },
+            title: { display: true, text: 'Completed Assessments per Training Space', font:{size:16} }
+        },
+        scales: {
+            y: { beginAtZero: true, stepSize: 1 },
+            x: { ticks: { autoSkip: false } }
+            }
+        }
+    });
+
+    // 2️⃣ Average Scores by Fellow
+    const avgCtx = document.getElementById('avgScoreChart').getContext('2d');
+    const avgScoreChart = new Chart(avgCtx, {
+        type: 'bar',
+        data: {{ avg_score_chart_data|safe }},
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            animation: { duration: 1200, easing: 'easeOutBounce' },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                callbacks: {
+                    label: function(ctx){ return ctx.dataset.label + ": " + ctx.raw.toFixed(2); }
+                }
+            },
+            title: { display: true, text: 'Average Scores by Fellow', font:{size:16} }
+            },
+        scales: { x: { beginAtZero: true, max: 100 } }
+        }
+    });
+
+    // 3️⃣ Attendance Trends Over Time
+    const attendCtx = document.getElementById('attendanceChart').getContext('2d');
+    const attendanceChart = new Chart(attendCtx, {
+        type: 'line',
+        data: {{ attendance_chart_data|safe }},
+        options: {
+            responsive: true,
+            animation: { duration: 1500, easing: 'easeInOutQuart' },
+            plugins: {
+                legend: { position: 'top' },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                        label: function(ctx){ return ctx.dataset.label + ": " + ctx.raw.toFixed(1) + "%"; }
+                    }
+                },
+                title: { display: true, text: 'Attendance Trends Over Time', font:{size:16} }
+            },
+        scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } },
+            x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // 4️⃣ Facilitated Session Distribution
+    const sessionCtx = document.getElementById('sessionDistChart').getContext('2d');
+    const sessionDistChart = new Chart(sessionCtx, {
+        type: 'doughnut',
+        data: {{ session_dist_chart_data|safe }},
+        options: {
+            responsive: true,
+            animation: { animateRotate: true, duration: 1500 },
+            plugins: {
+                legend: { position: 'right' },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx){
+                            return ctx.label + ": " + ctx.raw + "%";
+                        }
+                    }
+                },
+                title: { display: true, text: 'Facilitated Session Distribution', font:{size:16} }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

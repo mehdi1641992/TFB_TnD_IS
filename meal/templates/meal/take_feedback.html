@@ -1,0 +1,72 @@
+{% extends 'meal/landing.html' %}
+{% block content %}
+<div class="max-w-3xl mx-auto py-10 px-4">
+    
+    {% if form.is_anonymous %}
+    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-8 rounded-r-lg">
+        <div class="flex items-center gap-3">
+            <i class="ph-fill ph-shield-check text-blue-600 text-2xl"></i>
+            <div>
+                <p class="font-bold text-blue-800">Anonymous Survey</p>
+                <p class="text-sm text-blue-600">Your name and email are NOT recorded. Demographic data is collected only for aggregate analysis.</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+        <div class="bg-[#252625] p-8 text-white">
+            <h1 class="text-2xl font-bold">{{ form.title }}</h1>
+            <p class="opacity-80 mt-2">{{ form.description }}</p>
+        </div>
+
+        <form method="POST" class="p-8 space-y-12">
+            {% csrf_token %}
+
+            {% for section in form.sections.all %}
+            <div class="space-y-6">
+                <div class="border-b pb-2">
+                    <h2 class="text-xl font-bold text-slate-800">{{ section.title }}</h2>
+                    {% if section.facilitator_name %}
+                    <p class="text-sm text-slate-500">Facilitator: <span class="font-semibold">{{ section.facilitator_name }}</span></p>
+                    {% endif %}
+                </div>
+
+                {% for q in section.questions.all %}
+                <div class="space-y-3 pl-2">
+                    <label class="block text-sm font-semibold text-slate-700">{{ q.text }}</label>
+                    
+                    {% if q.is_likert %}
+                    <div class="flex items-center gap-1 mt-2">
+                        <span class="text-xs text-slate-400 font-medium w-16 text-right mr-2">{{ q.min_label }}</span>
+                        <div class="flex-1 flex justify-between bg-slate-50 p-1 rounded-lg border border-slate-200">
+                            {% with ''|center:q.max_range as range %}
+                            {% for _ in range %}
+                                <div class="relative flex-1 text-center">
+                                    <input type="radio" name="q_{{ q.id }}" value="{{ forloop.counter }}" id="q{{ q.id }}_{{ forloop.counter }}" class="peer opacity-0 absolute inset-0 cursor-pointer" required>
+                                    <label for="q{{ q.id }}_{{ forloop.counter }}" class="block py-2 rounded-md text-sm font-bold text-slate-500 peer-checked:bg-[#005B3F] peer-checked:text-white transition-all cursor-pointer hover:bg-slate-200">
+                                        {{ forloop.counter }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                            {% endwith %}
+                        </div>
+                        <span class="text-xs text-slate-400 font-medium w-16 ml-2">{{ q.max_label }}</span>
+                    </div>
+                    {% else %}
+                    <textarea name="q_{{ q.id }}" rows="3" class="w-full p-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-[#005B3F] outline-none" placeholder="Share your thoughts..."></textarea>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+
+            <div class="pt-6">
+                <button type="submit" class="w-full bg-[#005B3F] text-white py-4 rounded-xl font-bold text-lg hover:bg-green-800 transition shadow-lg">
+                    Submit Feedback
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

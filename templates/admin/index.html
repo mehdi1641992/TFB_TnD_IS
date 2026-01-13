@@ -1,0 +1,115 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block main_content %}
+<div class="space-y-8">
+
+    <div class="bg-slate-900 dark:bg-indigo-950 rounded-2xl p-8 text-white relative overflow-hidden shadow-xl">
+        <div class="relative z-10">
+            <h2 class="text-3xl font-bold mb-2">Welcome back, {{ user.username|title }}</h2>
+            <p class="text-slate-400 dark:text-indigo-200 text-lg">System status for <span class="text-white font-semibold">{{ stats.current_cohort }} Cohort</span>.</p>
+        </div>
+        <div class="absolute -right-10 -top-10 w-64 h-64 bg-indigo-600/50 rounded-full blur-3xl"></div>
+    </div>
+
+    <div>
+        <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4 px-1">Quick Actions</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <a href="/admin/meal/trainingspace/add/" class="flex flex-col items-center justify-center p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-indigo-500 dark:hover:border-indigo-500 hover:shadow-lg transition-all group">
+                <div class="w-12 h-12 bg-indigo-50 dark:bg-indigo-900/30 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                    <i class="ph-duotone ph-presentation-chart text-2xl text-indigo-600 dark:text-indigo-400"></i>
+                </div>
+                <span class="font-bold text-slate-700 dark:text-slate-200 text-sm">Add Session</span>
+            </a>
+
+            <a href="/admin/meal/fellow/add/" class="flex flex-col items-center justify-center p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-emerald-500 dark:hover:border-emerald-500 hover:shadow-lg transition-all group">
+                <div class="w-12 h-12 bg-emerald-50 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                    <i class="ph-duotone ph-student text-2xl text-emerald-600 dark:text-emerald-400"></i>
+                </div>
+                <span class="font-bold text-slate-700 dark:text-slate-200 text-sm">Add Fellow</span>
+            </a>
+
+            <a href="/admin/meal/attendance/add/" class="flex flex-col items-center justify-center p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-blue-500 dark:hover:border-blue-500 hover:shadow-lg transition-all group">
+                <div class="w-12 h-12 bg-blue-50 dark:bg-blue-900/30 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                    <i class="ph-duotone ph-check-square-offset text-2xl text-blue-600 dark:text-blue-400"></i>
+                </div>
+                <span class="font-bold text-slate-700 dark:text-slate-200 text-sm">Log Attendance</span>
+            </a>
+
+            <a href="#" class="flex flex-col items-center justify-center p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-orange-500 dark:hover:border-orange-500 hover:shadow-lg transition-all group">
+                <div class="w-12 h-12 bg-orange-50 dark:bg-orange-900/30 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                    <i class="ph-duotone ph-chart-pie-slice text-2xl text-orange-600 dark:text-orange-400"></i>
+                </div>
+                <span class="font-bold text-slate-700 dark:text-slate-200 text-sm">Analytics</span>
+            </a>
+        </div>
+    </div>
+
+<div class="mt-8">
+    <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-6 px-1">
+        Live Overview
+    </h3>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex items-center gap-4 transition-all hover:shadow-md">
+            <div class="w-12 h-12 bg-blue-50 dark:bg-blue-900/20 rounded-xl flex items-center justify-center text-blue-600 dark:text-blue-400">
+                <i class="ph-duotone ph-student text-2xl"></i>
+            </div>
+            <div>
+                <p class="text-[10px] text-slate-400 uppercase font-black tracking-wider">Active Fellows</p>
+                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100">{{ stats.total_fellows }}</p>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex items-center gap-4 transition-all hover:shadow-md">
+            <div class="w-12 h-12 bg-purple-50 dark:bg-purple-900/20 rounded-xl flex items-center justify-center text-purple-600 dark:text-purple-400">
+                <i class="ph-duotone ph-chalkboard-teacher text-2xl"></i>
+            </div>
+            <div>
+                <p class="text-[10px] text-slate-400 uppercase font-black tracking-wider">Facilitators</p>
+                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100">{{ stats.total_facilitators }}</p>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex items-center gap-4 transition-all hover:shadow-md">
+            <div class="w-12 h-12 {% if stats.recent_violations > 0 %}bg-red-50 dark:bg-red-900/20 text-red-600{% else %}bg-slate-50 dark:bg-slate-800 text-slate-400{% endif %} rounded-xl flex items-center justify-center">
+                <i class="ph-duotone ph-warning-octagon text-2xl"></i>
+            </div>
+            <div>
+                <p class="text-[10px] text-slate-400 uppercase font-black tracking-wider">Violations (7D)</p>
+                <p class="text-2xl font-bold {% if stats.recent_violations > 0 %}text-red-600{% else %}text-slate-800 dark:text-slate-100{% endif %}">
+                    {{ stats.recent_violations }}
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex items-center gap-4 transition-all hover:shadow-md">
+            <div class="w-12 h-12 {% if stats.pending_attendance > 0 %}bg-amber-50 dark:bg-amber-900/20 text-amber-600{% else %}bg-slate-50 dark:bg-slate-800 text-slate-400{% endif %} rounded-xl flex items-center justify-center">
+                <i class="ph-duotone ph-calendar-check text-2xl"></i>
+            </div>
+            <div>
+                <p class="text-[10px] text-slate-400 uppercase font-black tracking-wider">Pending Att.</p>
+                <div class="flex items-baseline gap-2">
+                    <p class="text-2xl font-bold text-slate-800 dark:text-slate-100">{{ stats.pending_attendance }}</p>
+                    {% if stats.pending_attendance > 0 %}
+                        <span class="animate-pulse w-2 h-2 rounded-full bg-amber-500"></span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex items-center gap-4 transition-all hover:shadow-md">
+            <div class="w-12 h-12 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <i class="ph-duotone ph-users-three text-2xl"></i>
+            </div>
+            <div>
+                <p class="text-[10px] text-slate-400 uppercase font-black tracking-wider">Total Staff</p>
+                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100">{{ stats.total_staffs }}</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

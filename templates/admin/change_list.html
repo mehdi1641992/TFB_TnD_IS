@@ -1,0 +1,172 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block content %}
+<div class="flex flex-col space-y-6">
+
+    <div class="flex flex-col md:flex-row justify-between items-center bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm gap-4">
+
+        <div class="flex-1 w-full">
+            {% if cl.search_fields %}
+            <form id="changelist-search" method="get" class="relative group">
+                <i class="ph ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"></i>
+                <input type="text" name="{{ search_var }}" value="{{ cl.query }}"
+                       class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 text-slate-900 dark:text-white placeholder-slate-400"
+                       placeholder="Search {{ cl.opts.verbose_name_plural|lower }}...">
+                {% for pair in cl.params.items %}
+                    {% if pair.0 != search_var %}<input type="hidden" name="{{ pair.0 }}" value="{{ pair.1 }}">{% endif %}
+                {% endfor %}
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="flex items-center gap-2">
+
+            {% if has_import_permission %}
+            <a href="import/" class="btn-outline hidden md:inline-flex">
+                <i class="ph-bold ph-upload-simple"></i> Import
+            </a>
+            {% endif %}
+
+            {% if has_export_permission %}
+            <a href="export/{{ cl.get_query_string }}" class="btn-outline hidden md:inline-flex">
+                <i class="ph-bold ph-download-simple"></i> Export
+            </a>
+            {% endif %}
+            {% if cl.has_filters %}
+            <button onclick="document.getElementById('filter-drawer').classList.remove('translate-x-full')"
+                    class="btn-outline">
+                <i class="ph ph-funnel"></i> Filter
+            </button>
+            {% endif %}
+
+            <a href="add/" class="btn-primary">
+                <i class="ph-bold ph-plus"></i> Add New
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <form id="changelist-form" method="post" novalidate>{% csrf_token %}
+
+            <style>
+                table { width: 100%; border-collapse: collapse; }
+                th { background: #f8fafc; color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 12px 16px; text-align: left; font-weight: 600; border-bottom: 1px solid #e2e8f0; }
+                td { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; color: #334155; font-size: 0.875rem; }
+                tr:last-child td { border-bottom: none; }
+                tr:hover td { background-color: #f8fafc; }
+
+                /* DARK MODE OVERRIDES */
+                .dark th { background: #0f172a; color: #94a3b8; border-color: #1e293b; }
+                .dark td { border-color: #1e293b; color: #cbd5e1; }
+                .dark tr:hover td { background-color: #1e293b; }
+                .dark td a { color: #e2e8f0; }
+                /* Fix Search Icon Overlap */
+#changelist-search {
+    position: relative;
+}
+
+#changelist-search input[type="text"] {
+    padding-left: 2.5rem !important; /* Push text to the right of the icon */
+    background-image: none !important; /* Remove the default Django icon */
+}
+
+/* Re-add a modern icon using a pseudo-element if you want a clean look */
+.changelist-search-container::before {
+    content: "\f204"; /* Phosphor search icon code if using icons */
+    font-family: "Phosphor-Bold";
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    z-index: 10;
+}
+
+/* Dashboard Button Styling */
+.dashboard-btn {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(79, 70, 229, 0.1);
+}
+
+.dashboard-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px rgba(79, 70, 229, 0.2);
+}
+
+/* Badge Styling for Subjects */
+.subject-badge {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+/* Container for multiple buttons in one cell */
+.actions-container {
+    display: flex;
+    flex-wrap: wrap; /* Allows buttons to wrap to a second line on small screens */
+    gap: 6px;
+    max-width: 250px; /* Prevents the column from getting too wide */
+}
+
+/* Mobile-Specific Adjustments */
+@media (max-width: 768px) {
+    .dashboard-btn {
+        padding: 4px 8px !important;
+        font-size: 9px !important;
+    }
+
+    .actions-container {
+        max-width: 150px;
+    }
+}
+
+            </style>
+
+            <div class="overflow-x-auto w-full">
+                {% result_list cl %}
+            </div>
+
+            {% if cl.result_count > 0 %}
+            <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex items-center justify-between">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {{ cl.result_count }} records found
+                </p>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+{% if cl.has_filters %}
+<div id="filter-drawer" class="fixed inset-y-0 right-0 z-50 w-80 bg-white dark:bg-slate-900 shadow-2xl transform translate-x-full transition-transform duration-300 border-l border-slate-200 dark:border-slate-800 flex flex-col">
+    <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+        <h3 class="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider m-0">Filters</h3>
+        <button onclick="document.getElementById('filter-drawer').classList.add('translate-x-full')" class="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors">
+            <i class="ph-bold ph-x text-lg"></i>
+        </button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-6 space-y-8" id="changelist-filter">
+        {% for spec in cl.filter_specs %}
+            <div>
+                <h4 class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3">{{ spec.title }}</h4>
+                <div class="flex flex-wrap gap-2">
+                    {% admin_list_filter cl spec %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="p-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+        <a href="?" class="flex items-center justify-center w-full py-3 text-sm font-bold text-red-600 bg-white dark:bg-slate-800 border border-red-100 dark:border-red-900/30 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-all">
+            <i class="ph-bold ph-trash mr-2"></i> Clear Filters
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
